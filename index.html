@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Leeka — AI Spend Leak Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#0fa295; --primary-600:#0c8a7f; --primary-700:#0a6f66; --primary-tint:#e1f3f1;
+  --leak:#e6952a; --leak-tint:#fcefda; --leak-ink:#9a630f;
+  --danger:#d8553f; --danger-tint:#fbe6e1;
+  --good:#2f9e6e; --good-tint:#e2f3ea; --good-ink:#1f7a51;
+  --water:#2f86c9; --water-tint:#e2f0fb; --water-ink:#1c5f97;
+  /* theme tokens (light) */
+  --paper:#f4f7f9; --surface:#ffffff; --surface-2:#fbfcfd;
+  --line:#e4eaef; --line-strong:#d2dce3;
+  --txt-strong:#0c1620; --txt:#2a3b48; --txt-soft:#5b7387; --txt-faint:#8499a9;
+  --sidebar:#0c1620; --sidebar-2:#13212e; --sidebar-line:rgba(255,255,255,.07);
+  --side-txt:#aebecb; --side-faint:#5b7387; --side-mute:#8499a9;
+  --topbar-bg:rgba(255,255,255,.82);
+  --chart-grid:#eef2f5; --chart-axis:#8499a9; --scrim:rgba(8,16,24,.5);
+  --r-sm:8px; --r:12px; --r-lg:18px; --r-xl:26px;
+  --sh-sm:0 1px 2px rgba(12,22,32,.06),0 1px 1px rgba(12,22,32,.04);
+  --sh:0 4px 14px rgba(16,40,56,.07),0 2px 4px rgba(16,40,56,.05);
+  --sh-lg:0 18px 50px rgba(12,28,40,.18),0 6px 18px rgba(12,28,40,.12);
+  --font-d:"Space Grotesk",-apple-system,system-ui,sans-serif;
+  --font-b:"Inter",-apple-system,system-ui,sans-serif;
+}
+[data-theme="dark"]{
+  --paper:#0a0f15; --surface:#121d28; --surface-2:#0f1822;
+  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.14);
+  --txt-strong:#eef4f8; --txt:#cdd9e2; --txt-soft:#90a3b3; --txt-faint:#6f8294;
+  --sidebar:#070c11; --sidebar-2:#0d1620; --sidebar-line:rgba(255,255,255,.08);
+  --side-txt:#aebecb; --side-faint:#5f7488; --side-mute:#7e92a3;
+  --topbar-bg:rgba(13,22,32,.8);
+  --primary-tint:#0f2e2c; --leak-tint:#2e2310; --water-tint:#102536; --good-tint:#10271c; --danger-tint:#2c1611;
+  --leak-ink:#f0b25a; --water-ink:#6fb4e6; --good-ink:#5fcf9a;
+  --chart-grid:rgba(255,255,255,.06); --chart-axis:#7e92a3; --scrim:rgba(0,0,0,.62);
+  --sh-sm:0 1px 2px rgba(0,0,0,.4); --sh:0 4px 18px rgba(0,0,0,.45); --sh-lg:0 20px 55px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font-b);background:var(--paper);color:var(--txt);line-height:1.5;font-size:15px;transition:background .35s,color .35s}
+.tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--primary);outline-offset:2px;border-radius:6px}
+::selection{background:var(--primary-tint)}
+img{max-width:100%;display:block}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+/* ============ LOGIN ============ */
+#login{position:fixed;inset:0;z-index:200;display:flex;background:var(--sidebar);overflow:auto}
+#login .brandside{flex:1;background:
+  radial-gradient(1200px 600px at 80% -10%,rgba(15,162,149,.28),transparent 60%),
+  radial-gradient(900px 500px at -10% 110%,rgba(47,134,201,.22),transparent 55%),
+  var(--sidebar);
+  padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;min-height:100vh}
+#login .brandside::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:34px 34px;mask:radial-gradient(700px 500px at 70% 30%,#000,transparent);animation:drift 30s linear infinite}
+@keyframes drift{to{background-position:340px 340px}}
+.float{position:absolute;border-radius:50%;filter:blur(1px);opacity:.5;animation:floatUp linear infinite}
+@keyframes floatUp{0%{transform:translateY(20px);opacity:0}20%{opacity:.6}100%{transform:translateY(-120px);opacity:0}}
+.logo{display:flex;align-items:center;gap:11px;position:relative;z-index:2}
+.logo .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--primary),var(--primary-700));display:grid;place-items:center;box-shadow:0 6px 18px rgba(15,162,149,.45)}
+.logo .word{font-family:var(--font-d);font-weight:700;font-size:21px;color:#fff;letter-spacing:-.5px}
+.brandcopy{position:relative;z-index:2;max-width:460px}
+.brandcopy h1{font-family:var(--font-d);color:#fff;font-size:38px;line-height:1.12;font-weight:600;letter-spacing:-1px;margin-bottom:18px;animation:rise .7s ease both}
+.brandcopy h1 em{font-style:normal;color:#6fe0d3}
+.brandcopy p{color:var(--side-txt);font-size:16px;line-height:1.6;animation:rise .7s .1s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.brandstats{position:relative;z-index:2;display:flex;gap:32px;animation:rise .7s .2s ease both;flex-wrap:wrap}
+.brandstats .s .n{font-family:var(--font-d);color:#fff;font-size:26px;font-weight:600}
+.brandstats .s .l{color:var(--side-mute);font-size:12.5px;margin-top:2px}
+#login .formside{width:min(480px,42%);background:var(--surface);padding:56px 52px;display:flex;flex-direction:column;justify-content:center;min-height:100vh}
+@media(max-width:880px){#login{flex-direction:column}#login .brandside{padding:34px 26px;gap:26px;min-height:auto}.brandcopy h1{font-size:27px}#login .formside{width:100%;padding:34px 26px;min-height:auto}}
+.formside h2{font-family:var(--font-d);font-size:25px;color:var(--txt-strong);font-weight:600;letter-spacing:-.4px}
+.formside .sub{color:var(--txt-soft);margin:8px 0 30px;font-size:14.5px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin-bottom:7px}
+.field .inp{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line-strong);border-radius:var(--r-sm);padding:0 14px;height:50px;transition:border-color .15s,box-shadow .15s}
+.field .inp:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-tint)}
+.field .inp svg{color:var(--txt-faint);flex-shrink:0}
+.field .inp input{border:none;outline:none;background:none;flex:1;font-size:16px;color:var(--txt-strong);height:100%}
+.field .inp input::placeholder{color:var(--txt-faint)}
+.field .inp .eye{color:var(--txt-faint);padding:6px;border-radius:6px;min-width:34px;min-height:34px;display:grid;place-items:center}
+.field .inp .eye:hover{color:var(--txt)}
+.btn-primary{width:100%;min-height:50px;background:linear-gradient(135deg,var(--primary),var(--primary-600));color:#fff;border-radius:var(--r-sm);font-weight:600;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 20px rgba(15,162,149,.32);transition:transform .12s,box-shadow .15s,filter .15s}
+.btn-primary:hover{filter:brightness(1.05);box-shadow:0 10px 26px rgba(15,162,149,.42)}
+.btn-primary:active{transform:translateY(1px) scale(.995)}
+.formside .row{display:flex;align-items:center;justify-content:space-between;margin:6px 0 22px;font-size:13.5px;flex-wrap:wrap;gap:8px}
+.formside .row label{display:flex;align-items:center;gap:7px;color:var(--txt-soft);cursor:pointer}
+.formside .row a{color:var(--primary-700);font-weight:600;text-decoration:none}
+.formside .divider{display:flex;align-items:center;gap:14px;color:var(--txt-faint);font-size:12.5px;margin:24px 0}
+.formside .divider::before,.formside .divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.sso{display:flex;gap:12px}
+.sso button{flex:1;min-height:48px;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;gap:9px;font-weight:500;font-size:14px;color:var(--txt);background:var(--surface);transition:background .15s,border-color .15s,transform .12s}
+.sso button:hover{background:var(--surface-2);border-color:var(--primary);transform:translateY(-1px)}
+.formside .foot{margin-top:28px;font-size:13.5px;color:var(--txt-soft);text-align:center}
+.formside .foot a{color:var(--primary-700);font-weight:600;text-decoration:none}
+
+/* ============ APP SHELL ============ */
+#app{display:none;min-height:100dvh}
+#app.on{display:grid;grid-template-columns:248px 1fr}
+.sidebar{background:var(--sidebar);min-height:100vh;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;padding:22px 14px;color:var(--side-txt);z-index:90;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.sidebar .logo{padding:4px 8px 18px}
+.sidebar .logo .word{font-size:19px}
+.sidebar .closebtn{display:none}
+.navlabel{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--side-faint);padding:0 12px;margin:16px 0 8px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;color:var(--side-txt);font-size:14.5px;font-weight:500;width:100%;text-align:left;transition:background .14s,color .14s,transform .1s;position:relative;min-height:46px}
+.nav-item svg{flex-shrink:0;opacity:.85}
+.nav-item:hover{background:rgba(255,255,255,.05);color:#fff}
+.nav-item:active{transform:scale(.98)}
+.nav-item.active{background:linear-gradient(135deg,rgba(15,162,149,.22),rgba(15,162,149,.1));color:#fff}
+.nav-item.active::before{content:"";position:absolute;left:-14px;top:50%;transform:translateY(-50%);width:3px;height:22px;background:var(--primary);border-radius:0 3px 3px 0;animation:tab .3s ease}
+@keyframes tab{from{height:0;opacity:0}to{height:22px;opacity:1}}
+.nav-item.active svg{opacity:1;color:#5fdccf}
+.nav-item .badge{margin-left:auto;background:var(--leak);color:#3a2706;font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px;min-width:20px;text-align:center}
+.sidebar .spacer{flex:1;min-height:14px}
+.orgcard{background:rgba(255,255,255,.04);border:1px solid var(--sidebar-line);border-radius:14px;padding:13px;margin-top:8px;cursor:pointer;transition:background .15s}
+.orgcard:hover{background:rgba(255,255,255,.07)}
+.orgcard .top{display:flex;align-items:center;gap:10px}
+.orgcard .av{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3a6ea5,#2f86c9);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;font-family:var(--font-d)}
+.orgcard .nm{font-size:13.5px;color:#fff;font-weight:600;line-height:1.2}
+.orgcard .pl{font-size:11.5px;color:var(--side-mute)}
+.orgcard .chev{margin-left:auto;color:var(--side-mute)}
+.orgcard .meter{margin-top:11px}
+.orgcard .meter .bar{height:5px;background:rgba(255,255,255,.1);border-radius:5px;overflow:hidden}
+.orgcard .meter .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),#5fdccf);border-radius:5px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.orgcard .meter .t{display:flex;justify-content:space-between;font-size:11px;color:var(--side-mute);margin-top:6px}
+
+/* ============ MAIN ============ */
+.main{min-height:100dvh;display:flex;flex-direction:column;min-width:0}
+.topbar{min-height:66px;background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 26px;position:sticky;top:0;z-index:80}
+.hamburger{display:none;width:42px;height:42px;border-radius:10px;align-items:center;justify-content:center;color:var(--txt);border:1px solid var(--line);background:var(--surface)}
+.topbar .crumb{font-size:13px;color:var(--txt-faint);white-space:nowrap}
+.topbar .crumb b{color:var(--txt-strong);font-weight:600}
+.topbar .search{margin-left:6px;flex:1;max-width:320px;display:flex;align-items:center;gap:9px;min-height:42px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:0 13px;color:var(--txt-faint);transition:border-color .15s,box-shadow .15s}
+.topbar .search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-tint)}
+.topbar .search input{border:none;background:none;outline:none;flex:1;font-size:14px;color:var(--txt)}
+.topbar .search kbd{font-family:var(--font-d);font-size:10px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--txt-faint)}
+.topbar .grow{flex:1}
+.topbar .icnbtn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:var(--txt-soft);border:1px solid var(--line);background:var(--surface);position:relative;transition:background .15s,transform .1s,color .15s}
+.topbar .icnbtn:hover{background:var(--surface-2);color:var(--txt-strong)}
+.topbar .icnbtn:active{transform:scale(.94)}
+.topbar .icnbtn.act{background:var(--primary-tint);color:var(--primary-700);border-color:var(--primary)}
+.topbar .icnbtn .dot{position:absolute;top:9px;right:10px;width:8px;height:8px;background:var(--danger);border-radius:50%;border:2px solid var(--surface);animation:pulse 1.8s infinite}
+.topbar .me{display:flex;align-items:center;gap:10px;padding:5px 8px 5px 5px;border-radius:12px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.topbar .me:hover{background:var(--surface-2);border-color:var(--line)}
+.topbar .me .av{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--primary),var(--primary-700));display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);flex-shrink:0}
+.topbar .me .who{text-align:left}
+.topbar .me .nm{font-size:13.5px;font-weight:600;color:var(--txt-strong);line-height:1.15}
+.topbar .me .rl{font-size:11.5px;color:var(--txt-faint)}
+.topbar .me .cv{color:var(--txt-faint)}
+
+/* expandable mobile search */
+.msearch{display:none;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:66px;z-index:79;animation:rise .25s ease}
+.msearch .search{max-width:none;width:100%}
+
+/* dropdowns */
+.dd{position:absolute;top:60px;right:18px;width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-lg);z-index:120;overflow:hidden;transform-origin:top right;display:none}
+.dd.on{display:block;animation:ddpop .2s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes ddpop{from{opacity:0;transform:scale(.94) translateY(-8px)}to{opacity:1;transform:none}}
+.dd .ddh{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.dd .ddh h4{font-family:var(--font-d);font-size:15px;color:var(--txt-strong);font-weight:600}
+.dd .ddh a{font-size:12.5px;color:var(--primary-700);font-weight:600;cursor:pointer}
+.noti{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);transition:background .12s;cursor:pointer}
+.noti:hover{background:var(--surface-2)}
+.noti .nic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.noti .nt{font-size:13.5px;color:var(--txt-strong);font-weight:600;line-height:1.35}
+.noti .ns{font-size:12.5px;color:var(--txt-soft);margin-top:2px;line-height:1.4}
+.noti .nm{font-size:11px;color:var(--txt-faint);margin-top:4px}
+.noti.unread{background:linear-gradient(90deg,var(--primary-tint),transparent 60%)}
+.dd .ddf{padding:11px 16px;text-align:center}
+.dd .ddf button{font-size:13px;color:var(--primary-700);font-weight:600;width:100%;padding:8px;border-radius:9px;transition:background .12s}
+.dd .ddf button:hover{background:var(--surface-2)}
+.menu{padding:8px}
+.menu .mi{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;width:100%;text-align:left;font-size:14px;color:var(--txt);font-weight:500;transition:background .12s;min-height:44px}
+.menu .mi:hover{background:var(--surface-2)}
+.menu .mi svg{color:var(--txt-soft);flex-shrink:0}
+.menu .mi.danger{color:var(--danger)}.menu .mi.danger svg{color:var(--danger)}
+.menu .mi .rt{margin-left:auto;font-size:11.5px;color:var(--txt-faint)}
+.menu .sep{height:1px;background:var(--line);margin:6px 4px}
+.menu .profhead{display:flex;align-items:center;gap:12px;padding:14px 12px 12px}
+.menu .profhead .av{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--primary-700));display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);font-size:18px}
+.menu .profhead .nm{font-weight:600;color:var(--txt-strong);font-size:15px}
+.menu .profhead .em{font-size:12.5px;color:var(--txt-faint)}
+.themeswitch{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:10px;font-size:14px;color:var(--txt);font-weight:500;min-height:44px}
+
+.content{padding:24px 26px 60px;flex:1;min-width:0}
+.page{display:none}.page.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stagger>*{animation:rise .5s ease both}
+.stagger>*:nth-child(1){animation-delay:.02s}.stagger>*:nth-child(2){animation-delay:.07s}.stagger>*:nth-child(3){animation-delay:.12s}.stagger>*:nth-child(4){animation-delay:.17s}.stagger>*:nth-child(5){animation-delay:.22s}.stagger>*:nth-child(6){animation-delay:.27s}
+
+/* trial banner */
+.trialbar{display:flex;align-items:center;gap:14px;background:linear-gradient(100deg,var(--sidebar-2),var(--sidebar));border-radius:var(--r);padding:14px 18px;margin-bottom:22px;color:#fff;position:relative;overflow:hidden}
+.trialbar::after{content:"";position:absolute;right:-30px;top:-40px;width:180px;height:180px;background:radial-gradient(circle,rgba(15,162,149,.4),transparent 70%)}
+.trialbar .ic{width:38px;height:38px;border-radius:10px;background:rgba(15,162,149,.2);display:grid;place-items:center;color:#5fdccf;flex-shrink:0}
+.trialbar .tx{flex:1;position:relative;z-index:2;min-width:0}
+.trialbar .tx b{font-weight:600;font-size:14.5px}
+.trialbar .tx span{display:block;color:var(--side-txt);font-size:13px;margin-top:1px}
+.trialbar .cta{position:relative;z-index:2;background:#fff;color:var(--sidebar);font-weight:600;font-size:13.5px;padding:10px 16px;border-radius:9px;white-space:nowrap;transition:transform .12s}
+.trialbar .cta:hover{transform:translateY(-1px)}
+.trialbar .x{position:relative;z-index:2;color:var(--side-mute);padding:8px;border-radius:7px;min-width:36px;min-height:36px}
+.trialbar .x:hover{color:#fff;background:rgba(255,255,255,.08)}
+
+/* section head */
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+.sechead .l h2{font-family:var(--font-d);font-size:22px;color:var(--txt-strong);font-weight:600;letter-spacing:-.4px}
+.sechead .l p{color:var(--txt-soft);font-size:14px;margin-top:3px}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:8px 15px;border-radius:7px;font-size:13px;font-weight:600;color:var(--txt-soft);transition:all .18s;min-height:38px}
+.seg button.on{background:var(--sidebar);color:#fff}
+.ghost-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--txt);font-weight:600;font-size:13.5px;transition:background .15s,border-color .15s,transform .1s}
+.ghost-btn:hover{background:var(--surface-2);border-color:var(--primary)}
+.ghost-btn:active{transform:scale(.97)}
+.solid-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 17px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--primary-600));color:#fff;font-weight:600;font-size:13.5px;box-shadow:0 6px 16px rgba(15,162,149,.28);transition:transform .12s,filter .15s}
+.solid-btn:hover{filter:brightness(1.05)}
+.solid-btn:active{transform:translateY(1px) scale(.98)}
+
+/* KPI cards */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--sh-sm);position:relative;overflow:hidden;transition:transform .18s,box-shadow .2s;cursor:default}
+.kpi:hover{transform:translateY(-3px);box-shadow:var(--sh)}
+.kpi .ico{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;margin-bottom:13px}
+.kpi .lbl{font-size:12.5px;color:var(--txt-soft);font-weight:500}
+.kpi .val{font-family:var(--font-d);font-size:29px;font-weight:600;color:var(--txt-strong);letter-spacing:-.6px;margin-top:3px;line-height:1}
+.kpi .val small{font-size:16px;color:var(--txt-faint);font-weight:500}
+.kpi .trend{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;margin-top:10px;padding:2px 8px;border-radius:20px}
+.kpi .trend.up{background:var(--good-tint);color:var(--good-ink)}
+.kpi .trend.down{background:var(--danger-tint);color:#b03f2c}
+
+/* grid cards */
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-sm);min-width:0}
+.card .hd{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.card .hd h3{font-family:var(--font-d);font-size:16px;color:var(--txt-strong);font-weight:600}
+.card .hd p{font-size:12.5px;color:var(--txt-faint);margin-top:1px}
+.card .hd .more{color:var(--txt-faint);padding:6px;border-radius:7px;min-width:34px;min-height:34px}
+.card .hd .more:hover{background:var(--surface-2);color:var(--txt)}
+.card .bd{padding:20px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:20px}
+.pill.live{background:var(--good-tint);color:var(--good-ink)}
+.pill.live .d{width:6px;height:6px;border-radius:50%;background:var(--good);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.chartwrap{position:relative}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.legend .it{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--txt-soft);font-weight:500}
+.legend .sw{width:11px;height:11px;border-radius:3px}
+.charttip{position:absolute;pointer-events:none;background:var(--sidebar);color:#fff;padding:8px 11px;border-radius:9px;font-size:12px;box-shadow:var(--sh-lg);opacity:0;transform:translate(-50%,-12px);transition:opacity .12s;z-index:20;white-space:nowrap}
+.charttip b{font-family:var(--font-d)}
+.charttip .k{color:var(--side-mute);font-size:10.5px}
+
+/* leak bars */
+.leakrow{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.leakrow:last-child{border:none}
+.leakrow .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.leakrow .nm{flex:1;min-width:160px}
+.leakrow .nm .t{font-size:14px;font-weight:600;color:var(--txt-strong)}
+.leakrow .nm .s{font-size:12px;color:var(--txt-faint);margin-top:1px}
+.leakrow .barwrap{flex:1.4;max-width:230px;min-width:120px}
+.leakrow .barwrap .bar{height:8px;background:var(--surface-2);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.leakrow .barwrap .bar i{display:block;height:100%;width:0;border-radius:8px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.leakrow .amt{font-family:var(--font-d);font-weight:600;color:var(--txt-strong);font-size:15px;min-width:74px;text-align:right}
+
+/* table */
+.tbl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl{width:100%;border-collapse:collapse;min-width:520px}
+.tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--txt-faint);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.tbl th:last-child{text-align:right}
+.tbl td{padding:14px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr{transition:background .12s;cursor:pointer}
+.tbl tbody tr:hover{background:var(--surface-2)}
+.tbl .q{font-family:var(--font-d);font-size:12.5px;color:var(--txt-soft);background:var(--surface-2);padding:3px 7px;border-radius:6px;border:1px solid var(--line)}
+.tbl .model{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--txt-strong)}
+.tbl .arrow{color:var(--txt-faint)}
+.tbl td:last-child{text-align:right}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:7px}
+.tag.auto{background:var(--primary-tint);color:var(--primary-700)}
+.tag.flag{background:var(--leak-tint);color:var(--leak-ink)}
+.tag.cache{background:var(--water-tint);color:var(--water-ink)}
+
+.sw-toggle{width:46px;height:26px;border-radius:26px;background:var(--line-strong);position:relative;transition:background .2s;flex-shrink:0}
+.sw-toggle.on{background:var(--primary)}
+.sw-toggle i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .22s cubic-bezier(.2,.9,.3,1.4)}
+.sw-toggle.on i{left:23px}
+
+/* policy cards */
+.policy{display:flex;align-items:flex-start;gap:15px;padding:18px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:13px;transition:border-color .15s,box-shadow .15s,transform .12s;background:var(--surface)}
+.policy:hover{border-color:var(--primary);box-shadow:var(--sh-sm);transform:translateY(-1px)}
+.policy .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex-shrink:0}
+.policy .mid{flex:1;min-width:0}
+.policy .mid h4{font-size:15px;color:var(--txt-strong);font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.policy .mid p{font-size:13px;color:var(--txt-soft);margin-top:4px;line-height:1.5}
+.policy .mid .meta{display:flex;gap:16px;margin-top:11px;font-size:12px;color:var(--txt-faint);flex-wrap:wrap}
+.policy .mid .meta b{color:var(--txt);font-weight:600}
+
+/* impact */
+.impact-hero{background:linear-gradient(120deg,var(--sidebar),#103040 70%);border-radius:var(--r-xl);padding:32px;color:#fff;position:relative;overflow:hidden;margin-bottom:20px}
+.impact-hero::after{content:"";position:absolute;right:-60px;top:-60px;width:340px;height:340px;background:radial-gradient(circle,rgba(47,134,201,.35),transparent 65%)}
+.impact-hero::before{content:"";position:absolute;left:30%;bottom:-80px;width:280px;height:280px;background:radial-gradient(circle,rgba(15,162,149,.28),transparent 65%);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.15);opacity:1}}
+.impact-hero .inner{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:30px;flex-wrap:wrap}
+.impact-hero .big .lbl{color:#9fc4e3;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.impact-hero .big .v{font-family:var(--font-d);font-size:52px;font-weight:600;letter-spacing:-1.5px;line-height:1;margin:10px 0 6px}
+.impact-hero .big .v small{font-size:22px;color:#9fc4e3}
+.impact-hero .big .sub{color:var(--side-txt);font-size:14px;max-width:380px}
+.impact-hero .drops{display:flex;gap:26px}
+.impact-hero .drops .d{text-align:center}
+.impact-hero .drops .d .n{font-family:var(--font-d);font-size:26px;font-weight:600}
+.impact-hero .drops .d .t{color:#9fc4e3;font-size:12px;margin-top:3px}
+.eqrow{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.eq{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh-sm);display:flex;align-items:center;gap:16px;transition:transform .15s}
+.eq:hover{transform:translateY(-2px)}
+.eq .ic{width:50px;height:50px;border-radius:13px;background:var(--water-tint);color:var(--water);display:grid;place-items:center;flex-shrink:0}
+.eq .n{font-family:var(--font-d);font-size:24px;font-weight:600;color:var(--txt-strong)}
+.eq .t{font-size:13px;color:var(--txt-soft);margin-top:2px}
+.methodnote{display:flex;gap:11px;align-items:flex-start;background:var(--water-tint);border:1px solid color-mix(in srgb,var(--water) 30%,transparent);border-radius:var(--r);padding:13px 16px;margin-top:18px;font-size:13px;color:var(--water-ink);line-height:1.5}
+.methodnote svg{flex-shrink:0;margin-top:1px}
+
+/* connect grid */
+.provgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.prov{border:1.5px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px;transition:border-color .15s,box-shadow .15s,transform .12s;background:var(--surface)}
+.prov:hover{border-color:var(--primary);box-shadow:var(--sh-sm);transform:translateY(-2px)}
+.prov .top{display:flex;align-items:center;justify-content:space-between}
+.prov .lg{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-family:var(--font-d);font-weight:700;color:#fff;font-size:15px}
+.prov h4{font-size:14.5px;color:var(--txt-strong);font-weight:600}
+.prov .st{font-size:12px;color:var(--txt-faint)}
+.prov .act{margin-top:auto}
+.connbtn{width:100%;min-height:40px;border-radius:9px;font-weight:600;font-size:13px;border:1px solid var(--line-strong);background:var(--surface);color:var(--txt);transition:all .15s}
+.connbtn:hover{background:var(--surface-2);border-color:var(--primary)}
+.connbtn.done{background:var(--good-tint);color:var(--good-ink);border-color:color-mix(in srgb,var(--good) 35%,transparent)}
+.connbtn.mvp{background:var(--sidebar);color:#fff;border-color:var(--sidebar)}
+.connbtn.mvp:hover{filter:brightness(1.25)}
+.mini{font-size:12px;color:var(--txt-faint);display:flex;align-items:center;gap:6px}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(3px);z-index:150;display:none;align-items:center;justify-content:center;padding:20px}
+.scrim.on{display:flex;animation:fade .2s}
+.modal{background:var(--surface);border-radius:var(--r-xl);width:min(540px,100%);box-shadow:var(--sh-lg);overflow:hidden;animation:pop .28s cubic-bezier(.2,.9,.3,1.3);max-height:90dvh;overflow-y:auto}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+.modal .mh{padding:24px 26px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:14px}
+.modal .mh .ic{width:46px;height:46px;border-radius:13px;background:var(--primary-tint);color:var(--primary-700);display:grid;place-items:center;flex-shrink:0}
+.modal .mh h3{font-family:var(--font-d);font-size:19px;color:var(--txt-strong);font-weight:600}
+.modal .mh p{font-size:13.5px;color:var(--txt-soft);margin-top:3px}
+.modal .mh .x{margin-left:auto;color:var(--txt-faint);padding:8px;border-radius:8px;min-width:38px;min-height:38px}
+.modal .mh .x:hover{background:var(--surface-2);color:var(--txt)}
+.modal .mb{padding:24px 26px}
+.modal .mb .field{margin-bottom:16px}
+.codebox{background:var(--sidebar);border-radius:var(--r);padding:15px 16px;font-family:var(--font-d);font-size:12.5px;color:#9fe6dc;position:relative;line-height:1.7;overflow-x:auto}
+.codebox .cm{color:var(--side-faint)}
+.codebox .copy{position:absolute;top:11px;right:11px;background:rgba(255,255,255,.08);color:var(--side-txt);font-size:11px;padding:6px 10px;border-radius:7px;font-family:var(--font-b);font-weight:600}
+.codebox .copy:hover{background:rgba(255,255,255,.16);color:#fff}
+.modal .mf{padding:18px 26px;background:var(--surface-2);border-top:1px solid var(--line);display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.steps{display:flex;gap:8px;margin-bottom:20px}
+.steps .stp{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.steps .stp.on{background:var(--primary)}
+
+/* toast */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--sidebar);color:#fff;padding:13px 20px;border-radius:12px;box-shadow:var(--sh-lg);display:flex;align-items:center;gap:11px;font-size:14px;font-weight:500;z-index:300;opacity:0;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .3s;max-width:calc(100vw - 32px)}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+#toast .ic{width:24px;height:24px;border-radius:50%;background:var(--good);display:grid;place-items:center;flex-shrink:0}
+
+/* drawer scrim */
+#drawerScrim{position:fixed;inset:0;background:var(--scrim);z-index:85;display:none}
+#drawerScrim.on{display:block;animation:fade .2s}
+
+/* profile + switcher modal bits */
+.inp2{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line-strong);border-radius:var(--r-sm);padding:0 14px;height:48px;transition:border-color .15s,box-shadow .15s}
+.inp2:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-tint)}
+.inp2 svg{color:var(--txt-faint);flex-shrink:0}
+.inp2 input{border:none;outline:none;background:none;flex:1;font-size:15px;color:var(--txt-strong);height:100%}
+.inp2 input[readonly]{color:var(--txt-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.profbanner{display:flex;align-items:center;gap:15px;padding:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);margin-bottom:18px}
+.profbanner .pav{width:58px;height:58px;border-radius:15px;background:linear-gradient(135deg,var(--primary),var(--primary-700));display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);font-size:24px;flex-shrink:0;box-shadow:0 6px 16px rgba(15,162,149,.3)}
+.profbanner .pinfo{flex:1;min-width:0}
+.profbanner .pname{font-family:var(--font-d);font-size:18px;font-weight:600;color:var(--txt-strong)}
+.profbanner .pmeta{margin-top:5px;display:flex;align-items:center;flex-wrap:wrap}
+.prefrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-top:1px solid var(--line)}
+.prefrow .prt{font-size:14px;font-weight:600;color:var(--txt-strong)}
+.wsitem{display:flex;align-items:center;gap:13px;padding:13px;border:1.5px solid var(--line);border-radius:var(--r);margin-bottom:10px;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.wsitem:hover{border-color:var(--primary);background:var(--surface-2)}
+.wsitem:active{transform:scale(.99)}
+.wsitem.active{border-color:var(--primary);background:var(--primary-tint)}
+.wsitem .wav{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);font-size:16px;flex-shrink:0}
+.wsitem .wmid{flex:1;min-width:0}
+.wsitem .wnm{font-size:14.5px;font-weight:600;color:var(--txt-strong)}
+.wsitem .wcheck{color:var(--primary);opacity:0;transform:scale(.6);transition:opacity .15s,transform .2s cubic-bezier(.2,.9,.3,1.5);flex-shrink:0}
+.wsitem.active .wcheck{opacity:1;transform:scale(1)}
+.wnew{display:flex;align-items:center;gap:11px;width:100%;padding:13px;border:1.5px dashed var(--line-strong);border-radius:var(--r);color:var(--txt-soft);font-weight:600;font-size:14px;transition:border-color .15s,color .15s;min-height:48px}
+.wnew:hover{border-color:var(--primary);color:var(--primary-700)}
+.wnew .wplus{width:32px;height:32px;border-radius:9px;background:var(--surface-2);display:grid;place-items:center;flex-shrink:0}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:1100px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .cols{grid-template-columns:1fr}
+  .eqrow{grid-template-columns:1fr}
+  .provgrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:900px){
+  #app.on{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;width:282px;transform:translateX(-100%);box-shadow:var(--sh-lg)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar .closebtn{display:grid;place-items:center;position:absolute;top:20px;right:14px;width:38px;height:38px;border-radius:10px;color:var(--side-txt);background:rgba(255,255,255,.06)}
+  .hamburger{display:flex}
+  .topbar{padding:0 16px}
+  .topbar .crumb{display:none}
+  .topbar .search{display:none}
+  .topbar .me .who{display:none}
+  .topbar .me{padding:4px}
+  .content{padding:18px 16px 70px}
+  .impact-hero .big .v{font-size:42px}
+  .impact-hero .inner{flex-direction:column;align-items:flex-start;gap:22px}
+  .impact-hero .drops{width:100%;justify-content:space-between}
+  .dd{right:10px;top:58px}
+}
+@media(max-width:560px){
+  .kpis{grid-template-columns:1fr 1fr;gap:12px}
+  .grid2{grid-template-columns:1fr}
+  .kpi .val{font-size:25px}
+  .sechead .l h2{font-size:20px}
+  .trialbar{flex-wrap:wrap}
+  .trialbar .cta{order:3}
+  .impact-hero{padding:24px}
+  .impact-hero .big .v{font-size:36px}
+  .provgrid{grid-template-columns:1fr}
+  .brandstats{gap:20px}
+  .topbar{gap:8px}
+  .dd{width:calc(100vw - 20px);right:10px}
+}
+@media(max-width:380px){
+  .kpis{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section id="login">
+  <div class="brandside" id="floatHost">
+    <div class="logo">
+      <div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z" fill="#fff"/><path d="M9 13.5a3 3 0 0 0 3 3" stroke="#0a6f66" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <span class="word">Leeka</span>
+    </div>
+    <div class="brandcopy">
+      <h1>Stop paying for AI you <em>never needed.</em></h1>
+      <p>Leeka routes your AI traffic through one smart gateway — automatically downgrading oversized calls, caching repeats, and turning every dollar saved into measurable water &amp; energy impact avoided.</p>
+    </div>
+    <div class="brandstats">
+      <div class="s"><div class="n tnum">31%</div><div class="l">Avg. spend reclaimed</div></div>
+      <div class="s"><div class="n tnum">2.4M L</div><div class="l">Water impact avoided</div></div>
+      <div class="s"><div class="n tnum">7-day</div><div class="l">Free trial, no card</div></div>
+    </div>
+  </div>
+  <div class="formside">
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in to your organisation workspace.</p>
+    <div class="field">
+      <label for="lemail">Work email</label>
+      <div class="inp">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        <input id="lemail" type="email" value="hoor@aquastartup.ae" autocomplete="email">
+      </div>
+    </div>
+    <div class="field">
+      <label for="lpw">Password</label>
+      <div class="inp">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <input id="lpw" type="password" value="leeka-demo" autocomplete="current-password">
+        <button class="eye" onclick="togglePw(this)" aria-label="Show password"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" checked> Keep me signed in</label>
+      <a href="#" onclick="toast('Reset link sent to your email');return false">Forgot password?</a>
+    </div>
+    <button class="btn-primary" onclick="enterApp()">
+      Sign in to Leeka
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </button>
+    <div class="divider">or continue with</div>
+    <div class="sso">
+      <button onclick="enterApp()"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-2 3.2-4.9 3.2-7.8Z"/><path fill="#34A853" d="M12 23c2.9 0 5.4-1 7.2-2.6l-3.6-2.7c-1 .7-2.2 1-3.6 1-2.8 0-5.1-1.8-6-4.3H2.3v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M6 14.4a6.6 6.6 0 0 1 0-4.2V7.4H2.3a11 11 0 0 0 0 9.8L6 14.4Z"/><path fill="#EA4335" d="M12 5.5c1.6 0 3 .5 4.1 1.6l3.1-3.1A11 11 0 0 0 2.3 7.4L6 10.2c.9-2.5 3.2-4.7 6-4.7Z"/></svg> Google</button>
+      <button onclick="enterApp()"><svg width="17" height="17" viewBox="0 0 24 24"><path fill="#F25022" d="M2 2h9.3v9.3H2z"/><path fill="#7FBA00" d="M12.7 2H22v9.3h-9.3z"/><path fill="#00A4EF" d="M2 12.7h9.3V22H2z"/><path fill="#FFB900" d="M12.7 12.7H22V22h-9.3z"/></svg> Microsoft</button>
+    </div>
+    <p class="foot">New to Leeka? <a href="#" onclick="enterApp();return false">Start a free trial →</a></p>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <div id="drawerScrim" onclick="closeDrawer()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <button class="closebtn" onclick="closeDrawer()" aria-label="Close menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="logo">
+      <div class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z" fill="#fff"/><path d="M9 13.5a3 3 0 0 0 3 3" stroke="#0a6f66" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <span class="word">Leeka</span>
+    </div>
+    <div class="navlabel">Overview</div>
+    <button class="nav-item active" data-page="dash" onclick="go('dash',this)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" data-page="leaks" onclick="go('leaks',this)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/><path d="M9 14a3 3 0 0 0 3 3"/></svg>
+      Leak Detection <span class="badge">7</span>
+    </button>
+    <button class="nav-item" data-page="gateway" onclick="go('gateway',this)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="10" cy="17" r="1.6" fill="currentColor"/></svg>
+      Optimisation Gateway
+    </button>
+    <div class="navlabel">Insights</div>
+    <button class="nav-item" data-page="impact" onclick="go('impact',this)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22a8 8 0 0 0 8-8c0-4-3-7-8-12C7 7 4 10 4 14a8 8 0 0 0 8 8Z"/></svg>
+      Impact &amp; ESG
+    </button>
+    <button class="nav-item" data-page="connect" onclick="go('connect',this)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a3 3 0 0 0 3 3l3-3a3 3 0 0 0-4.2-4.2L9 9"/><path d="M15 12a3 3 0 0 0-3-3l-3 3a3 3 0 0 0 4.2 4.2L15 15"/></svg>
+      Connections
+    </button>
+    <div class="navlabel">Account</div>
+    <button class="nav-item" data-page="team" onclick="go('team',this)">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.5a3 3 0 0 1 0 5.5M21 20a6 6 0 0 0-4-5.6"/></svg>
+      Team &amp; Billing
+    </button>
+    <div class="spacer"></div>
+    <div class="orgcard" onclick="openSwitcher()">
+      <div class="top">
+        <div class="av">A</div>
+        <div><div class="nm">AquaPure AI</div><div class="pl">Trial · 5 days left</div></div>
+        <span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg></span>
+      </div>
+      <div class="meter">
+        <div class="bar"><i id="orgMeter"></i></div>
+        <div class="t"><span>Trial usage</span><span class="tnum">62%</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" onclick="openDrawer()" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="crumb">Workspace / <b id="crumb">Dashboard</b></div>
+      <div class="search" onclick="document.getElementById('deskSearch').focus()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+        <input id="deskSearch" placeholder="Search leaks, models, policies…" onkeydown="if(event.key==='Enter')toast('Searching: '+this.value)">
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="grow"></div>
+      <button class="icnbtn" id="searchBtn" onclick="toggleMSearch()" aria-label="Search" style="display:none"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg></button>
+      <button class="icnbtn" id="notiBtn" onclick="toggleDD('notiDD',this)" aria-label="Notifications"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="notiDot"></span></button>
+      <button class="icnbtn" id="setBtn" onclick="toggleDD('setDD',this)" aria-label="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 6.7 19.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 5 13.9H4.9a2 2 0 1 1 0-4H5a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6V4.5a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8"/></svg></button>
+      <button class="me" id="meBtn" onclick="toggleDD('profDD',this)">
+        <div class="av">H</div>
+        <div class="who"><div class="nm">Hoor A.</div><div class="rl">Org Admin</div></div>
+        <span class="cv"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span>
+      </button>
+
+      <!-- Notifications dropdown -->
+      <div class="dd" id="notiDD">
+        <div class="ddh"><h4>Notifications</h4><a onclick="markAllRead()">Mark all read</a></div>
+        <div class="noti unread" onclick="go('leaks',document.querySelector('[data-page=leaks]'));closeAllDD()">
+          <div class="nic" style="background:var(--leak-tint);color:var(--leak)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/></svg></div>
+          <div><div class="nt">2 leaks need your decision</div><div class="ns">Support replies &amp; legal Q&amp;A are flagged for review.</div><div class="nm">2 min ago</div></div>
+        </div>
+        <div class="noti unread" onclick="go('dash',document.querySelector('[data-page=dash]'));closeAllDD()">
+          <div class="nic" style="background:var(--primary-tint);color:var(--primary-700)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <div><div class="nt">$4,820 recovered this month</div><div class="ns">Smart routing &amp; caching saved 31% of spend.</div><div class="nm">1 hour ago</div></div>
+        </div>
+        <div class="noti" onclick="go('impact',document.querySelector('[data-page=impact]'));closeAllDD()">
+          <div class="nic" style="background:var(--water-tint);color:var(--water)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/></svg></div>
+          <div><div class="nt">Monthly ESG report ready</div><div class="ns">198K L water impact avoided in May.</div><div class="nm">Yesterday</div></div>
+        </div>
+        <div class="ddf"><button onclick="toast('Opening all notifications')">View all notifications</button></div>
+      </div>
+
+      <!-- Settings dropdown -->
+      <div class="dd" id="setDD" style="width:min(290px,calc(100vw - 24px))">
+        <div class="ddh"><h4>Quick settings</h4></div>
+        <div class="menu">
+          <div class="themeswitch">
+            <span style="display:flex;align-items:center;gap:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.4 6.4-.7-.7M6.3 6.3l-.7-.7m12.8 0-.7.7M6.3 17.7l-.7.7"/><circle cx="12" cy="12" r="4"/></svg> Dark mode</span>
+            <button class="sw-toggle" id="themeToggle" onclick="toggleTheme()"><i></i></button>
+          </div>
+          <div class="sep"></div>
+          <button class="mi" onclick="toast('Account settings — Phase 2');closeAllDD()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 5 14H5a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 11 5a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 21 12"/></svg> Account settings</button>
+          <button class="mi" onclick="toast('Notification preferences opened');closeAllDD()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg> Notification prefs</button>
+          <button class="mi" onclick="toast('Language: English (Arabic in Phase 2)');closeAllDD()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg> Language <span class="rt">English</span></button>
+          <div class="sep"></div>
+          <button class="mi" onclick="toast('Help &amp; docs opened');closeAllDD()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg> Help &amp; support</button>
+        </div>
+      </div>
+
+      <!-- Profile dropdown -->
+      <div class="dd" id="profDD" style="width:min(280px,calc(100vw - 24px))">
+        <div class="menu">
+          <div class="profhead"><div class="av">H</div><div><div class="nm">Hoor Alkatheeri</div><div class="em">hoor@aquastartup.ae</div></div></div>
+          <div class="sep"></div>
+          <button class="mi" onclick="openProfile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> My profile</button>
+          <button class="mi" onclick="go('team',document.querySelector('[data-page=team]'));closeAllDD()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Billing &amp; plan</button>
+          <button class="mi" onclick="openSwitcher()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg> Switch workspace</button>
+          <div class="sep"></div>
+          <button class="mi danger" onclick="logout()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- mobile search bar -->
+    <div class="msearch" id="msearch">
+      <div class="search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+        <input placeholder="Search…" onkeydown="if(event.key==='Enter')toast('Searching: '+this.value)">
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <section class="page on" id="page-dash">
+        <div class="trialbar">
+          <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <div class="tx"><b>You're on the 7-day free trial — 5 days left.</b><span>Leeka has already found $4,820/mo in recoverable spend.</span></div>
+          <button class="cta" onclick="go('team',document.querySelector('[data-page=team]'))">Upgrade plan</button>
+          <button class="x" onclick="this.parentElement.style.display='none'" aria-label="Dismiss">✕</button>
+        </div>
+
+        <div class="sechead">
+          <div class="l"><h2>Spend overview</h2><p>Live data from your optimisation gateway · updated 2 min ago</p></div>
+          <div class="seg" role="tablist">
+            <button onclick="segPick(this)">7d</button>
+            <button class="on" onclick="segPick(this)">30d</button>
+            <button onclick="segPick(this)">90d</button>
+          </div>
+        </div>
+
+        <div class="kpis stagger">
+          <div class="kpi">
+            <div class="ico" style="background:var(--sidebar-2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fe6dc" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="lbl">Total AI spend (30d)</div>
+            <div class="val tnum"><small>$</small><span class="cu" data-target="15640">0</span></div>
+            <span class="trend up"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14m-7-7v14"/></svg> tracked live</span>
+          </div>
+          <div class="kpi">
+            <div class="ico" style="background:var(--primary-tint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-700)" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div>
+            <div class="lbl">Recovered this month</div>
+            <div class="val tnum" style="color:var(--primary-700)"><small>$</small><span class="cu" data-target="4820">0</span></div>
+            <span class="trend up"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 15 7-7 7 7"/></svg> 31% of spend</span>
+          </div>
+          <div class="kpi">
+            <div class="ico" style="background:var(--leak-tint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--leak)" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/></svg></div>
+            <div class="lbl">Open leaks</div>
+            <div class="val tnum"><span class="cu" data-target="7">0</span></div>
+            <span class="trend down"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14m-7-7 7 7 7-7"/></svg> 2 need review</span>
+          </div>
+          <div class="kpi">
+            <div class="ico" style="background:var(--water-tint)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--water)" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/></svg></div>
+            <div class="lbl">Water impact avoided</div>
+            <div class="val tnum"><span class="cu" data-target="198">0</span><small>K L</small></div>
+            <span class="trend up"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 15 7-7 7 7"/></svg> est. · this month</span>
+          </div>
+        </div>
+
+        <div class="cols">
+          <div class="card">
+            <div class="hd">
+              <div><h3>Spend vs. recovered</h3><p>Daily, last 30 days</p></div>
+              <span class="pill live"><span class="d"></span> Live gateway</span>
+            </div>
+            <div class="bd">
+              <div class="chartwrap"><div id="lineChart"></div><div class="charttip" id="lineTip"></div></div>
+              <div class="legend">
+                <div class="it"><span class="sw" style="background:var(--txt-faint)"></span> Gross spend</div>
+                <div class="it"><span class="sw" style="background:var(--primary)"></span> After Leeka</div>
+                <div class="it"><span class="sw" style="background:var(--leak);height:3px;width:18px;border-radius:3px"></span> Recovered</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="hd"><div><h3>Model mix</h3><p>Where calls route</p></div></div>
+            <div class="bd" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <div id="donut"></div>
+              <div class="legend" style="justify-content:center">
+                <div class="it"><span class="sw" style="background:var(--sidebar-2)"></span> GPT-4 · 22%</div>
+                <div class="it"><span class="sw" style="background:var(--primary)"></span> Mini · 61%</div>
+                <div class="it"><span class="sw" style="background:var(--water)"></span> Cached · 17%</div>
+              </div>
+              <div class="mini" style="margin-top:6px;text-align:center">61% of traffic auto-downgraded</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="hd">
+            <div><h3>Recent optimisation activity</h3><p>Actions the gateway took automatically</p></div>
+            <button class="ghost-btn" onclick="go('gateway',document.querySelector('[data-page=gateway]'))">View gateway →</button>
+          </div>
+          <div class="bd" style="padding:6px 8px 8px">
+            <div class="tbl-scroll">
+            <table class="tbl">
+              <thead><tr><th>Time</th><th>Request</th><th>Action</th><th>Routing</th><th>Saved</th></tr></thead>
+              <tbody>
+                <tr onclick="toast('Request detail — Phase 2')"><td class="tnum mini">12:04:18</td><td><span class="q">"Summarise this 2-line email…"</span></td><td><span class="tag auto">Auto-downgrade</span></td><td><span class="model">GPT-4 <span class="arrow">→</span> Mini</span></td><td class="tnum" style="color:var(--primary-700);font-weight:600">$0.041</td></tr>
+                <tr onclick="toast('Request detail — Phase 2')"><td class="tnum mini">12:03:55</td><td><span class="q">"What's our refund policy?"</span></td><td><span class="tag cache">Cache hit</span></td><td><span class="model">Served from cache</span></td><td class="tnum" style="color:var(--primary-700);font-weight:600">$0.038</td></tr>
+                <tr onclick="toast('Request detail — Phase 2')"><td class="tnum mini">12:03:31</td><td><span class="q">"Generate Q3 board deck…"</span></td><td><span class="tag flag">Flagged</span></td><td><span class="model">Kept on GPT-4</span></td><td class="tnum mini">review</td></tr>
+                <tr onclick="toast('Request detail — Phase 2')"><td class="tnum mini">12:02:09</td><td><span class="q">"Translate 'hello' to Arabic"</span></td><td><span class="tag auto">Auto-downgrade</span></td><td><span class="model">GPT-4 <span class="arrow">→</span> Mini</span></td><td class="tnum" style="color:var(--primary-700);font-weight:600">$0.044</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== LEAKS ===== -->
+      <section class="page" id="page-leaks">
+        <div class="sechead">
+          <div class="l"><h2>Leak detection</h2><p>Rule-based analysis of every request flowing through the gateway</p></div>
+          <button class="solid-btn" onclick="rescan(this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg> Re-scan now</button>
+        </div>
+        <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi"><div class="lbl">Recoverable / month</div><div class="val tnum" style="color:var(--primary-700)"><small>$</small>4,820</div><div class="mini" style="margin-top:8px">across 7 leak types</div></div>
+          <div class="kpi"><div class="lbl">Auto-fixable</div><div class="val tnum">5<small> of 7</small></div><div class="mini" style="margin-top:8px">handled within guardrails</div></div>
+          <div class="kpi"><div class="lbl">Need a human decision</div><div class="val tnum" style="color:var(--leak)">2</div><div class="mini" style="margin-top:8px">flagged below</div></div>
+        </div>
+        <div class="card">
+          <div class="hd"><div><h3>Detected leaks by impact</h3><p>Ranked by recoverable spend</p></div></div>
+          <div class="bd">
+            <div class="leakrow"><div class="ic" style="background:var(--leak-tint);color:var(--leak)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17 9 11l4 4 8-8"/><path d="M14 7h7v7"/></svg></div><div class="nm"><div class="t">Oversized model for simple prompts</div><div class="s">1,240 calls used GPT-4 where Mini sufficed</div></div><div class="barwrap"><div class="bar"><i style="background:linear-gradient(90deg,var(--leak),#f0b25a)" data-w="92%"></i></div></div><div class="amt tnum">$2,180</div></div>
+            <div class="leakrow"><div class="ic" style="background:var(--water-tint);color:var(--water)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 7v5l3 2"/></svg></div><div class="nm"><div class="t">Duplicate &amp; near-duplicate queries</div><div class="s">3,090 repeat prompts that could be cached</div></div><div class="barwrap"><div class="bar"><i style="background:linear-gradient(90deg,var(--water),#62a8dd)" data-w="64%"></i></div></div><div class="amt tnum">$1,310</div></div>
+            <div class="leakrow"><div class="ic" style="background:var(--primary-tint);color:var(--primary-700)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M7 12h10M10 17h4"/></svg></div><div class="nm"><div class="t">Oversized context windows</div><div class="s">Avg 6.2K tokens where 1.5K suffices</div></div><div class="barwrap"><div class="bar"><i style="background:linear-gradient(90deg,var(--primary),#4fcabc)" data-w="41%"></i></div></div><div class="amt tnum">$760</div></div>
+            <div class="leakrow"><div class="ic" style="background:var(--danger-tint);color:var(--danger)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div><div class="nm"><div class="t">Retries &amp; failed-but-billed calls</div><div class="s">412 calls billed despite error</div></div><div class="barwrap"><div class="bar"><i style="background:linear-gradient(90deg,var(--danger),#e87b66)" data-w="22%"></i></div></div><div class="amt tnum">$420</div></div>
+            <div class="leakrow"><div class="ic" style="background:var(--surface-2);color:var(--txt-soft)"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="nm"><div class="t">Idle / unused API keys</div><div class="s">2 keys with no traffic in 30 days</div></div><div class="barwrap"><div class="bar"><i style="background:linear-gradient(90deg,var(--txt-faint),#a8bcc9)" data-w="8%"></i></div></div><div class="amt tnum">$150</div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;border-color:color-mix(in srgb,var(--leak) 40%,transparent)">
+          <div class="hd" style="background:var(--leak-tint);border-radius:18px 18px 0 0;border-color:color-mix(in srgb,var(--leak) 40%,transparent)">
+            <div><h3 style="color:var(--leak-ink)">⚑ Needs your decision</h3><p style="color:var(--leak-ink)">Leeka won't act on these automatically</p></div>
+          </div>
+          <div class="bd">
+            <div class="leakrow" style="border:none"><div class="nm"><div class="t">Downgrade "customer-facing support replies"?</div><div class="s">Potential save $640/mo · quality-sensitive</div></div><button class="ghost-btn" onclick="resolveLeak(this,'Kept on GPT-4 — no change')">Keep</button><button class="solid-btn" onclick="resolveLeak(this,'Added to downgrade policy ✓')">Allow downgrade</button></div>
+            <div style="height:1px;background:var(--line);margin:4px 0"></div>
+            <div class="leakrow" style="border:none"><div class="nm"><div class="t">Enable semantic cache for "legal Q&amp;A"?</div><div class="s">Potential save $290/mo · answers may change</div></div><button class="ghost-btn" onclick="resolveLeak(this,'Caching left off for legal Q&A')">Not now</button><button class="solid-btn" onclick="resolveLeak(this,'Semantic cache enabled ✓')">Enable cache</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== GATEWAY ===== -->
+      <section class="page" id="page-gateway">
+        <div class="sechead">
+          <div class="l"><h2>Optimisation gateway</h2><p>The endpoint your apps route through — where Leeka acts in real time</p></div>
+          <span class="pill live" style="font-size:13px;padding:8px 14px"><span class="d"></span> Gateway online</span>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="hd"><div><h3>Your gateway endpoint</h3><p>Point your OpenAI-compatible base URL here — nothing else changes</p></div></div>
+          <div class="bd">
+            <div class="codebox">
+              <button class="copy" onclick="toast('Endpoint copied to clipboard')">Copy</button>
+              <span class="cm"># Drop-in replacement for your base URL</span><br>
+              base_url = <span style="color:var(--txt-strong);filter:invert(0)"><span style="color:#fff">"https://api.leeka.io/v1/org_aqp42"</span></span><br>
+              <span class="cm"># Your existing API key &amp; code stay the same</span>
+            </div>
+            <div class="mini" style="margin-top:12px">⚡ Execution (re-routing, caching, compression) only applies to traffic through this gateway. Billing-API &amp; CSV uploads stay visibility-only.</div>
+          </div>
+        </div>
+        <div class="sechead" style="margin-bottom:14px"><div class="l"><h2 style="font-size:18px">Optimisation policies</h2><p>Guardrails that decide what Leeka may do automatically</p></div></div>
+        <div class="policy"><div class="ic" style="background:var(--primary-tint);color:var(--primary-700)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/></svg></div><div class="mid"><h4>Smart model routing <span class="pill live" style="font-size:10.5px"><span class="d"></span> active</span></h4><p>Automatically downgrade prompts under a complexity threshold to a cheaper model.</p><div class="meta"><span>Threshold: <b>≤ 400 tokens</b></span><span>Saved: <b style="color:var(--primary-700)">$2,180/mo</b></span></div></div><button class="sw-toggle on" onclick="toggleSw(this,'Smart routing')"><i></i></button></div>
+        <div class="policy"><div class="ic" style="background:var(--water-tint);color:var(--water)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 7v5l3 2"/></svg></div><div class="mid"><h4>Semantic caching <span class="pill live" style="font-size:10.5px"><span class="d"></span> active</span></h4><p>Serve near-identical repeat queries from cache instead of re-billing.</p><div class="meta"><span>Similarity: <b>≥ 0.94</b></span><span>TTL: <b>24h</b></span><span>Saved: <b style="color:var(--primary-700)">$1,310/mo</b></span></div></div><button class="sw-toggle on" onclick="toggleSw(this,'Semantic caching')"><i></i></button></div>
+        <div class="policy"><div class="ic" style="background:var(--sidebar-2);color:#9fe6dc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M7 12h10M10 17h4"/></svg></div><div class="mid"><h4>Context compression</h4><p>Trim redundant context before the request hits the model. Currently flagging only.</p><div class="meta"><span>Mode: <b>Recommend</b></span><span>Potential: <b>$760/mo</b></span></div></div><button class="sw-toggle" onclick="toggleSw(this,'Context compression')"><i></i></button></div>
+        <div class="policy"><div class="ic" style="background:var(--leak-tint);color:var(--leak)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg></div><div class="mid"><h4>Spend &amp; anomaly alerts</h4><p>Notify admins when daily spend spikes beyond the expected band.</p><div class="meta"><span>Trigger: <b>+40% vs 7-day avg</b></span><span>Channel: <b>Email + in-app</b></span></div></div><button class="sw-toggle on" onclick="toggleSw(this,'Spend alerts')"><i></i></button></div>
+      </section>
+
+      <!-- ===== IMPACT ===== -->
+      <section class="page" id="page-impact">
+        <div class="sechead">
+          <div class="l"><h2>Impact &amp; ESG</h2><p>Every dollar of waste removed, expressed as environmental impact avoided</p></div>
+          <button class="ghost-btn" onclick="toast('ESG report exported as PDF')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg> Export ESG report</button>
+        </div>
+        <div class="impact-hero">
+          <div class="inner">
+            <div class="big">
+              <div class="lbl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/></svg> WATER IMPACT AVOIDED · YTD</div>
+              <div class="v tnum">2.41<small> M litres</small></div>
+              <div class="sub">By cutting wasted AI compute, AquaPure AI has avoided an estimated 2.41 million litres of datacenter water use this year.</div>
+            </div>
+            <div class="drops">
+              <div class="d"><div class="n tnum">41.2 MWh</div><div class="t">Energy avoided</div></div>
+              <div class="d"><div class="n tnum">17.8 t</div><div class="t">CO₂e avoided</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="eqrow">
+          <div class="eq"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5c4 4.5 6.5 7.8 6.5 11.2A6.5 6.5 0 0 1 5.5 13.7C5.5 10.3 8 7 12 2.5Z"/></svg></div><div><div class="n tnum">9,640</div><div class="t">Days of drinking water for one person</div></div></div>
+          <div class="eq"><div class="ic" style="background:var(--good-tint);color:var(--good)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22V8M12 8c0-3 2-5 5-5 0 3-2 5-5 5Zm0 0C12 5 10 3 7 3c0 3 2 5 5 5Z"/></svg></div><div><div class="n tnum">810</div><div class="t">Tree-years of carbon sequestration</div></div></div>
+          <div class="eq"><div class="ic" style="background:var(--leak-tint);color:var(--leak)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M5 12a2 2 0 0 1 0-4h14a2 2 0 0 1 0 8H5a2 2 0 0 1 0-4Z"/></svg></div><div><div class="n tnum">38,500</div><div class="t">Smartphone charges of energy</div></div></div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <div class="hd"><div><h3>Cumulative impact avoided</h3><p>Water (litres) saved per month, 2025</p></div></div>
+          <div class="bd"><div class="chartwrap"><div id="areaChart"></div><div class="charttip" id="areaTip"></div></div></div>
+        </div>
+        <div class="methodnote">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+          <span><b>Transparent estimate.</b> Figures are modelled from published datacenter water- and energy-per-token efficiency data and clearly labelled as estimates. Methodology is configurable and exportable for audit — not presented as metered measurements.</span>
+        </div>
+      </section>
+
+      <!-- ===== CONNECT ===== -->
+      <section class="page" id="page-connect">
+        <div class="sechead">
+          <div class="l"><h2>Connections</h2><p>Route a provider through the gateway, or connect billing APIs for visibility</p></div>
+          <button class="solid-btn" onclick="openConnect()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg> Connect provider</button>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="hd"><div><h3>Gateway providers <span class="mini">(execution enabled)</span></h3><p>Live optimisation works only for traffic routed here</p></div></div>
+          <div class="bd">
+            <div class="provgrid">
+              <div class="prov"><div class="top"><div class="lg" style="background:#10a37f">AI</div><span class="pill live" style="font-size:10.5px"><span class="d"></span> live</span></div><div><h4>OpenAI-compatible</h4><div class="st">Connected · 8,420 calls today</div></div><div class="act"><button class="connbtn done">✓ Routing through gateway</button></div></div>
+              <div class="prov" style="opacity:.85"><div class="top"><div class="lg" style="background:#d97757">An</div><span class="mini">Phase 2</span></div><div><h4>Anthropic</h4><div class="st">Multi-provider support</div></div><div class="act"><button class="connbtn" onclick="toast('Anthropic routing ships in Phase 2')">Coming soon</button></div></div>
+              <div class="prov" style="opacity:.85"><div class="top"><div class="lg" style="background:#3a6ea5">Az</div><span class="mini">Phase 2</span></div><div><h4>Azure OpenAI</h4><div class="st">Multi-provider support</div></div><div class="act"><button class="connbtn" onclick="toast('Azure routing ships in Phase 2')">Coming soon</button></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="hd"><div><h3>Billing &amp; usage sources <span class="mini">(visibility only)</span></h3><p>For workloads not routed through the gateway — reporting only, no auto-action</p></div></div>
+          <div class="bd">
+            <div class="provgrid">
+              <div class="prov"><div class="top"><div class="lg" style="background:var(--sidebar-2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fe6dc" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div></div><div><h4>Provider billing API</h4><div class="st">Read-only · pulls cost &amp; usage</div></div><div class="act"><button class="connbtn mvp" onclick="toast('Billing API connection started')">Connect API</button></div></div>
+              <div class="prov"><div class="top"><div class="lg" style="background:var(--water);color:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg></div></div><div><h4>Manual CSV upload</h4><div class="st">Upload billing logs for analysis</div></div><div class="act"><button class="connbtn" onclick="toast('CSV uploader opened')">Upload logs</button></div></div>
+              <div class="prov" style="border-style:dashed;justify-content:center;align-items:center;text-align:center;color:var(--txt-faint);cursor:pointer" onclick="toast('Request another source — sent ✓')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg><div class="st">Request another source</div></div>
+            </div>
+            <div class="methodnote" style="background:var(--leak-tint);border-color:color-mix(in srgb,var(--leak) 35%,transparent);color:var(--leak-ink)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+              <span><b>Note on closed products.</b> Sealed first-party tools like Microsoft Copilot can't be intercepted by an external gateway. Leeka optimises your own app &amp; API traffic — not a closed product's bill.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TEAM ===== -->
+      <section class="page" id="page-team">
+        <div class="sechead">
+          <div class="l"><h2>Team &amp; billing</h2><p>Manage members, roles, and your subscription</p></div>
+          <button class="solid-btn" onclick="toast('Invite sent ✓')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg> Invite member</button>
+        </div>
+        <div class="cols">
+          <div class="card">
+            <div class="hd"><div><h3>Members</h3><p>3 of 5 seats used on trial</p></div></div>
+            <div class="bd" style="padding:6px 8px 8px">
+              <div class="tbl-scroll">
+              <table class="tbl">
+                <thead><tr><th>Member</th><th>Role</th><th>Access</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr onclick="toast('Member detail — Phase 2')"><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--primary),var(--primary-700));display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);font-size:13px">H</div><div><div style="font-weight:600;color:var(--txt-strong)">Hoor Alkatheeri</div><div class="mini">hoor@aquastartup.ae</div></div></div></td><td><span class="tag auto">Admin</span></td><td class="mini">Full access</td><td><span class="pill live"><span class="d"></span> active</span></td></tr>
+                  <tr onclick="toast('Member detail — Phase 2')"><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3a6ea5,#2f86c9);display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);font-size:13px">K</div><div><div style="font-weight:600;color:var(--txt-strong)">Kushal Khanna</div><div class="mini">analyst seat</div></div></div></td><td><span class="tag cache">Analyst</span></td><td class="mini">Read-only</td><td><span class="pill live"><span class="d"></span> active</span></td></tr>
+                  <tr onclick="toast('Resend invite ✓')"><td><div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:9px;background:var(--txt-faint);display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--font-d);font-size:13px">?</div><div><div style="font-weight:600;color:var(--txt-strong)">finance@…</div><div class="mini">invited</div></div></div></td><td><span class="tag cache">Analyst</span></td><td class="mini">Read-only</td><td><span class="tag flag">pending</span></td></tr>
+                </tbody>
+              </table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="hd"><div><h3>Subscription</h3></div></div>
+            <div class="bd">
+              <div style="background:var(--sidebar);border-radius:16px;padding:20px;color:#fff;position:relative;overflow:hidden">
+                <div style="position:absolute;right:-30px;top:-30px;width:150px;height:150px;background:radial-gradient(circle,rgba(15,162,149,.4),transparent 65%)"></div>
+                <div style="font-size:12px;color:var(--side-mute);position:relative">CURRENT</div>
+                <div style="font-family:var(--font-d);font-size:22px;font-weight:600;margin:4px 0 2px;position:relative">Free Trial</div>
+                <div style="color:var(--side-txt);font-size:13px;position:relative">5 days remaining · then choose a plan</div>
+                <div style="height:6px;background:rgba(255,255,255,.12);border-radius:6px;margin-top:14px;position:relative"><i style="display:block;height:100%;width:62%;background:linear-gradient(90deg,var(--primary),#5fdccf);border-radius:6px"></i></div>
+              </div>
+              <div style="margin-top:16px;padding:16px;border:1.5px solid var(--primary);border-radius:14px;background:var(--primary-tint)">
+                <div style="display:flex;justify-content:space-between;align-items:baseline">
+                  <div><div style="font-family:var(--font-d);font-weight:600;font-size:17px;color:var(--txt-strong)">Growth</div><div class="mini">Best for AI-native teams</div></div>
+                  <div style="text-align:right"><span style="font-family:var(--font-d);font-size:24px;font-weight:600;color:var(--primary-700)" class="tnum">$399</span><span class="mini">/mo</span></div>
+                </div>
+                <button class="btn-primary" style="min-height:44px;margin-top:14px;box-shadow:none" onclick="toast('Growth plan selected — billing in Phase 2')">Upgrade to Growth</button>
+              </div>
+              <div class="mini" style="margin-top:12px;justify-content:center">Annual billing saves 20% · cancel anytime</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- CONNECT MODAL -->
+<div class="scrim" id="connectModal">
+  <div class="modal">
+    <div class="mh">
+      <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/></svg></div>
+      <div><h3>Connect a provider</h3><p>Route your app through the Leeka gateway in 2 steps</p></div>
+      <button class="x" onclick="closeConnect()" aria-label="Close">✕</button>
+    </div>
+    <div class="mb">
+      <div class="steps"><div class="stp on"></div><div class="stp on"></div></div>
+      <div class="field"><label>Provider</label><div class="inp" style="display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1.5px solid var(--line-strong);border-radius:8px;padding:0 14px;height:50px"><div class="lg" style="width:24px;height:24px;border-radius:6px;background:#10a37f;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;font-family:var(--font-d)">AI</div><input style="border:none;outline:none;background:none;flex:1;font-size:15px;color:var(--txt-strong)" value="OpenAI-compatible" readonly></div></div>
+      <div class="field"><label>Swap your base URL — that's the whole integration</label><div class="codebox"><button class="copy" onclick="toast('Copied')">Copy</button><span class="cm"># Before</span><br><span style="color:var(--side-faint)">api.openai.com/v1</span><br><span class="cm"># After</span><br><span style="color:#fff">api.leeka.io/v1/org_aqp42</span></div></div>
+      <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--txt-soft);cursor:pointer"><input type="checkbox" checked> Start optimising immediately using my current policies</label>
+    </div>
+    <div class="mf">
+      <button class="ghost-btn" onclick="closeConnect()">Cancel</button>
+      <button class="solid-btn" onclick="closeConnect();toast('Provider connected — gateway is live ✓')">Connect &amp; go live</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="scrim" id="profileModal">
+  <div class="modal">
+    <div class="mh">
+      <div class="ic" style="background:var(--primary-tint);color:var(--primary-700)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+      <div><h3>My profile</h3><p>Manage your personal details and account</p></div>
+      <button class="x" onclick="closeModal('profileModal')" aria-label="Close">✕</button>
+    </div>
+    <div class="mb">
+      <div class="profbanner">
+        <div class="pav" id="profAvatar">H</div>
+        <div class="pinfo">
+          <div class="pname" id="profNameLabel">Hoor Alkatheeri</div>
+          <div class="pmeta"><span class="tag auto">Org Admin</span><span class="mini" style="margin-left:8px">Member since Jun 2026</span></div>
+        </div>
+        <button class="ghost-btn" style="min-height:38px;padding:0 12px" onclick="toast('Avatar upload — Phase 2')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Photo</button>
+      </div>
+      <div class="field"><label for="pfName">Full name</label><div class="inp inp2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input id="pfName" value="Hoor Alkatheeri"></div></div>
+      <div class="field"><label for="pfEmail">Work email</label><div class="inp inp2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="pfEmail" type="email" value="hoor@aquastartup.ae"></div></div>
+      <div class="grid2">
+        <div class="field"><label for="pfRole">Role</label><div class="inp inp2"><input id="pfRole" value="Org Admin" readonly></div></div>
+        <div class="field"><label for="pfPhone">Phone</label><div class="inp inp2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L20 18l-3 3a16 16 0 0 1-13-13Z"/></svg><input id="pfPhone" type="tel" placeholder="+971 …"></div></div>
+      </div>
+      <div class="prefrow"><div><div class="prt">Two-factor authentication</div><div class="mini">Add an extra layer of security at sign-in</div></div><button class="sw-toggle" onclick="toggleSw(this,'Two-factor auth')"><i></i></button></div>
+      <div class="prefrow"><div><div class="prt">Product &amp; savings emails</div><div class="mini">Monthly impact and savings digest</div></div><button class="sw-toggle on" onclick="toggleSw(this,'Email digest')"><i></i></button></div>
+    </div>
+    <div class="mf">
+      <button class="ghost-btn" onclick="closeModal('profileModal')">Cancel</button>
+      <button class="solid-btn" onclick="saveProfile()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- WORKSPACE SWITCHER MODAL -->
+<div class="scrim" id="switchModal">
+  <div class="modal" style="width:min(460px,100%)">
+    <div class="mh">
+      <div class="ic" style="background:var(--water-tint);color:var(--water)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg></div>
+      <div><h3>Switch workspace</h3><p>You're a member of these organisations</p></div>
+      <button class="x" onclick="closeModal('switchModal')" aria-label="Close">✕</button>
+    </div>
+    <div class="mb" style="padding:16px 20px">
+      <div class="wsitem active" data-ws="AquaPure AI" data-av="A" data-grad="135deg,#3a6ea5,#2f86c9" onclick="pickWorkspace(this)">
+        <div class="wav" style="background:linear-gradient(135deg,#3a6ea5,#2f86c9)">A</div>
+        <div class="wmid"><div class="wnm">AquaPure AI</div><div class="mini">Trial · Org Admin · 3 members</div></div>
+        <span class="wcheck"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></span>
+      </div>
+      <div class="wsitem" data-ws="Leeka Labs" data-av="L" data-grad="135deg,#0fa295,#0a6f66" onclick="pickWorkspace(this)">
+        <div class="wav" style="background:linear-gradient(135deg,#0fa295,#0a6f66)">L</div>
+        <div class="wmid"><div class="wnm">Leeka Labs</div><div class="mini">Growth plan · Analyst · 12 members</div></div>
+        <span class="wcheck"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></span>
+      </div>
+      <div class="wsitem" data-ws="Personal sandbox" data-av="P" data-grad="135deg,#e6952a,#c97e1d" onclick="pickWorkspace(this)">
+        <div class="wav" style="background:linear-gradient(135deg,#e6952a,#c97e1d)">P</div>
+        <div class="wmid"><div class="wnm">Personal sandbox</div><div class="mini">Free · Owner · just you</div></div>
+        <span class="wcheck"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></span>
+      </div>
+      <button class="wnew" onclick="closeModal('switchModal');toast('Create workspace — Phase 2')">
+        <span class="wplus"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span>
+        Create new workspace
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span><span id="toastMsg">Done</span></div>
+
+<script>
+/* =========================================================================
+   ACTIVITY LOGGER  ——  logs every click / keystroke / navigation to a Sheet
+   -------------------------------------------------------------------------
+   The published "?output=csv" link is READ-ONLY and cannot receive writes.
+   To WRITE logs into your Sheet, deploy the Apps Script web app (see the
+   leeka-logger.gs file / instructions) and paste its /exec URL below.
+   Until then, events are printed to the browser console so you can verify.
+   ========================================================================= */
+const LOG_ENDPOINT = "https://script.google.com/macros/s/AKfycbxgSMlFeMmSM0W4eYxeWCFvOQNOaPTOKmQKXXjGAXpCIePyDNKJIPjtIY2BkwwzZSKayg/exec"; // deployed Apps Script /exec URL
+const LOG_TO_CONSOLE = true;
+
+const SESSION_ID = Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+const SESSION_START = Date.now();
+
+function deviceType(){
+  const ua = navigator.userAgent, w = window.innerWidth;
+  if(/Mobi|Android|iPhone|iPod/i.test(ua) || w < 600) return 'Mobile';
+  if(/iPad|Tablet|PlayBook|Silk/i.test(ua) || (w >= 600 && w < 1024)) return 'Tablet';
+  return 'Desktop';
+}
+function logEvent(event, target, detail){
+  const now = new Date();
+  const payload = {
+    event: event || 'event',
+    target: (target == null ? '' : String(target)).slice(0,140),
+    detail: (detail == null ? '' : String(detail)).slice(0,220),
+    page: (document.getElementById('crumb') && document.getElementById('app').classList.contains('on'))
+            ? document.getElementById('crumb').textContent : 'Login',
+    clientTime: now.toISOString(),
+    clientLocal: now.toLocaleString(),
+    timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone) || '',
+    tzOffset: -now.getTimezoneOffset(),           // minutes east of UTC
+    device: deviceType(),
+    viewport: window.innerWidth + 'x' + window.innerHeight,
+    screen: (screen.width || '') + 'x' + (screen.height || ''),
+    ua: navigator.userAgent,
+    sessionId: SESSION_ID,
+    sessionMs: Date.now() - SESSION_START
+  };
+  if(LOG_TO_CONSOLE){ try{ console.debug('%c[Leeka log]','color:#0fa295;font-weight:bold', payload.event, '·', payload.target, payload); }catch(e){} }
+  sendLog(payload);
+}
+function sendLog(payload){
+  if(!LOG_ENDPOINT || LOG_ENDPOINT.indexOf('PASTE_') === 0) return; // not configured yet
+  const body = JSON.stringify(payload);
+  try{
+    if(navigator.sendBeacon){
+      const ok = navigator.sendBeacon(LOG_ENDPOINT, new Blob([body], {type:'text/plain;charset=UTF-8'}));
+      if(ok) return;
+    }
+  }catch(e){}
+  try{ fetch(LOG_ENDPOINT, {method:'POST', mode:'no-cors', keepalive:true, headers:{'Content-Type':'text/plain;charset=UTF-8'}, body}); }catch(e){}
+}
+function _label(elm){
+  if(!elm || !elm.getAttribute) return '';
+  let t = elm.getAttribute('aria-label') || elm.getAttribute('placeholder') || '';
+  if(!t){ t = (elm.innerText || elm.textContent || '').trim().replace(/\s+/g,' ').slice(0,60); }
+  if(!t && elm.id) t = '#' + elm.id;
+  if(!t && elm.tagName) t = elm.tagName.toLowerCase();
+  return t;
+}
+function _actionable(node){
+  return (node.closest && node.closest('button,a,.nav-item,.mi,.noti,.wsitem,.seg button,.sw-toggle,tr,[onclick],input,select,textarea,.kpi,.prov,.policy,.orgcard,.cta,.copy,.x,.eq')) || node;
+}
+/* every click anywhere */
+document.addEventListener('click', function(e){
+  const a = _actionable(e.target);
+  const kind = (a.classList && a.classList.contains('sw-toggle')) ? 'toggle'
+             : (a.tagName === 'A' ? 'link' : 'click');
+  const cls = a.className ? ('.' + String(a.className).trim().split(/\s+/).slice(0,2).join('.')) : (a.tagName||'');
+  logEvent(kind, _label(a), cls);
+}, true);
+/* typing (debounced per field, passwords redacted) */
+const _inpTimers = new WeakMap();
+document.addEventListener('input', function(e){
+  const el = e.target; if(!el || !('value' in el)) return;
+  clearTimeout(_inpTimers.get(el));
+  const t = setTimeout(function(){
+    const isPw = el.type === 'password';
+    const label = _label(el) || (el.id ? '#'+el.id : 'field');
+    const val = isPw ? '••••• (redacted)' : String(el.value || '').slice(0,100);
+    logEvent('input', label, val);
+  }, 700);
+  _inpTimers.set(el, t);
+}, true);
+/* checkbox / select changes */
+document.addEventListener('change', function(e){
+  const el = e.target;
+  if(el.type === 'checkbox'){ logEvent('toggle', _label(el.closest('label')) || _label(el) || 'checkbox', el.checked ? 'on' : 'off'); }
+  else if(el.tagName === 'SELECT'){ logEvent('select', _label(el) || 'select', el.value); }
+}, true);
+/* session lifecycle */
+window.addEventListener('load', function(){ logEvent('session_start', 'landed on prototype', document.referrer || 'direct'); });
+document.addEventListener('visibilitychange', function(){ logEvent('visibility', document.hidden ? 'tab hidden' : 'tab visible', ''); });
+window.addEventListener('pagehide', function(){ logEvent('session_end', 'left prototype', 'duration ' + Math.round((Date.now()-SESSION_START)/1000) + 's'); });
+
+/* ---------- floating particles on login ---------- */
+(function(){const h=document.getElementById('floatHost');if(!h)return;for(let i=0;i<10;i++){const s=document.createElement('div');s.className='float';const sz=4+Math.random()*10;s.style.width=sz+'px';s.style.height=sz+'px';s.style.left=(10+Math.random()*80)+'%';s.style.bottom=(Math.random()*60)+'%';s.style.background=Math.random()>.5?'#0fa295':'#2f86c9';s.style.animationDuration=(6+Math.random()*8)+'s';s.style.animationDelay=(Math.random()*6)+'s';h.appendChild(s);}})();
+
+/* ---------- nav ---------- */
+const titles={dash:'Dashboard',leaks:'Leak Detection',gateway:'Optimisation Gateway',impact:'Impact & ESG',connect:'Connections',team:'Team & Billing'};
+let drawn=false;
+function go(page,el){
+  closeAllDD();closeDrawer();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('page-'+page).classList.add('on');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  (el&&el.classList.contains('nav-item')?el:document.querySelector('[data-page='+page+']')).classList.add('active');
+  document.getElementById('crumb').textContent=titles[page];
+  logEvent('navigate', titles[page]||page, 'page view');
+  window.scrollTo(0,0);
+  if(page==='leaks') setTimeout(animLeaks,90);
+  if(page==='impact') setTimeout(drawArea,70);
+  if(page==='dash') setTimeout(()=>{drawLine();drawDonut();countAll();},60);
+}
+function enterApp(){
+  logEvent('login', 'signed in', document.getElementById('lemail')?document.getElementById('lemail').value:'');
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').classList.add('on');
+  setTimeout(()=>{drawLine();drawDonut();countAll();document.getElementById('orgMeter').style.width='62%';},80);
+}
+function logout(){logEvent('logout','signed out','');closeAllDD();document.getElementById('app').classList.remove('on');document.getElementById('login').style.display='flex';window.scrollTo(0,0);toast('Signed out');}
+function togglePw(b){const i=b.parentElement.querySelector('input');i.type=i.type==='password'?'text':'password';}
+
+/* ---------- drawer (mobile) ---------- */
+function openDrawer(){document.getElementById('sidebar').classList.add('open');document.getElementById('drawerScrim').classList.add('on');}
+function closeDrawer(){document.getElementById('sidebar').classList.remove('open');document.getElementById('drawerScrim').classList.remove('on');}
+
+/* ---------- dropdowns ---------- */
+function closeAllDD(){document.querySelectorAll('.dd').forEach(d=>d.classList.remove('on'));document.querySelectorAll('.topbar .icnbtn,.topbar .me').forEach(b=>b.classList.remove('act'));}
+function toggleDD(id,btn){const d=document.getElementById(id);const open=d.classList.contains('on');closeAllDD();if(!open){d.classList.add('on');if(btn.classList.contains('icnbtn'))btn.classList.add('act');}}
+function markAllRead(){document.querySelectorAll('.noti.unread').forEach(n=>n.classList.remove('unread'));document.getElementById('notiDot').style.display='none';toast('All notifications marked read');}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd')&&!e.target.closest('#notiBtn')&&!e.target.closest('#setBtn')&&!e.target.closest('#meBtn'))closeAllDD();});
+
+/* ---------- theme ---------- */
+function toggleTheme(){const r=document.documentElement;const dark=r.getAttribute('data-theme')==='dark';r.setAttribute('data-theme',dark?'light':'dark');document.getElementById('themeToggle').classList.toggle('on',!dark);setTimeout(()=>{drawLine();drawDonut();if(document.getElementById('page-impact').classList.contains('on'))drawArea();},30);toast(dark?'Light mode':'Dark mode');}
+
+/* ---------- mobile search ---------- */
+function toggleMSearch(){const m=document.getElementById('msearch');m.style.display=m.style.display==='block'?'none':'block';if(m.style.display==='block')m.querySelector('input').focus();}
+function syncSearchBtn(){document.getElementById('searchBtn').style.display=window.innerWidth<=900?'grid':'none';if(window.innerWidth>900)document.getElementById('msearch').style.display='none';}
+syncSearchBtn();window.addEventListener('resize',syncSearchBtn);
+
+/* ---------- misc interactions ---------- */
+function segPick(b){b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');toast('Range: '+b.textContent);}
+function toggleSw(b,name){b.classList.toggle('on');toast(name+(b.classList.contains('on')?' enabled':' paused'));}
+function openConnect(){document.getElementById('connectModal').classList.add('on');}
+function closeConnect(){document.getElementById('connectModal').classList.remove('on');}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+function openProfile(){closeAllDD();document.getElementById('profileModal').classList.add('on');}
+function saveProfile(){
+  const name=document.getElementById('pfName').value.trim()||'Hoor Alkatheeri';
+  const email=document.getElementById('pfEmail').value.trim();
+  const initial=name.charAt(0).toUpperCase();
+  // update topbar + dropdown + profile banner avatars/labels live
+  document.querySelectorAll('#meBtn .av, #profDD .profhead .av, #profAvatar').forEach(a=>a.textContent=initial);
+  document.querySelector('#meBtn .nm').textContent=name.split(' ')[0]+' '+(name.split(' ')[1]?name.split(' ')[1].charAt(0)+'.':'');
+  document.querySelector('#profDD .profhead .nm').textContent=name;
+  document.querySelector('#profDD .profhead .em').textContent=email;
+  document.getElementById('profNameLabel').textContent=name;
+  closeModal('profileModal');toast('Profile saved ✓');
+}
+function openSwitcher(){closeAllDD();document.getElementById('switchModal').classList.add('on');}
+function pickWorkspace(item){
+  if(item.classList.contains('active')){closeModal('switchModal');return;}
+  document.querySelectorAll('.wsitem').forEach(w=>w.classList.remove('active'));
+  item.classList.add('active');
+  const name=item.dataset.ws, av=item.dataset.av, grad=item.dataset.grad;
+  // update sidebar org card
+  const card=document.querySelector('.orgcard');
+  card.querySelector('.nm').textContent=name;
+  const cav=card.querySelector('.av');cav.textContent=av;cav.style.background='linear-gradient('+grad+')';
+  setTimeout(()=>{closeModal('switchModal');toast('Switched to '+name+' ✓');go('dash',document.querySelector('[data-page=dash]'));},260);
+}
+[document.getElementById('connectModal'),document.getElementById('profileModal'),document.getElementById('switchModal')].forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeConnect();closeAllDD();closeDrawer();closeModal('profileModal');closeModal('switchModal');}});
+function animLeaks(){document.querySelectorAll('#page-leaks .bar i').forEach(i=>{i.style.width=i.dataset.w;});}
+function rescan(btn){const svg=btn.querySelector('svg');svg.style.transition='transform .8s ease';svg.style.transform='rotate(360deg)';setTimeout(()=>{svg.style.transition='none';svg.style.transform='none';},820);toast('Re-scan complete — analysing recent traffic');}
+function resolveLeak(btn,msg){const row=btn.closest('.leakrow');row.style.transition='opacity .3s,transform .3s';row.style.opacity='0';row.style.transform='translateX(12px)';setTimeout(()=>{row.style.height='0';row.style.padding='0';row.style.overflow='hidden';},300);toast(msg);}
+
+let toastT;
+function toast(msg){const t=document.getElementById('toast');document.getElementById('toastMsg').innerHTML=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
+
+/* ---------- count up ---------- */
+function countAll(){document.querySelectorAll('#page-dash .cu').forEach(el=>{const t=+el.dataset.target;let s=null;const dur=900;function step(ts){if(!s)s=ts;const p=Math.min((ts-s)/dur,1);const e=1-Math.pow(1-p,3);el.textContent=Math.round(t*e).toLocaleString();if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);});}
+
+/* ---------- charts ---------- */
+const NS='http://www.w3.org/2000/svg';
+function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function cssv(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+
+function drawLine(){
+  const host=document.getElementById('lineChart');if(!host)return;host.innerHTML='';
+  const grid=cssv('--chart-grid'),axis=cssv('--chart-axis');
+  const W=620,H=230,pad={l:40,r:14,t:14,b:26};
+  const gross=[560,540,580,610,590,640,620,600,660,630,650,680,640,620,600,580,560,590,610,640,600,560,540,580,560,600,620,580,560,540];
+  const opt=gross.map((v,i)=>Math.round(v*(0.72-(i/120))));
+  const max=720,X=i=>pad.l+(i/(gross.length-1))*(W-pad.l-pad.r),Y=v=>pad.t+(1-v/max)*(H-pad.t-pad.b);
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',style:'display:block;overflow:visible'});
+  [0,180,360,540,720].forEach(g=>{svg.appendChild(el('line',{x1:pad.l,x2:W-pad.r,y1:Y(g),y2:Y(g),stroke:grid,'stroke-width':1}));const t=el('text',{x:pad.l-8,y:Y(g)+4,'text-anchor':'end','font-size':10,fill:axis,'font-family':'Inter'});t.textContent='$'+g;svg.appendChild(t);});
+  svg.appendChild(el('path',{d:gross.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' '),fill:'none',stroke:cssv('--txt-faint'),'stroke-width':2}));
+  const grad=el('linearGradient',{id:'og',x1:0,y1:0,x2:0,y2:1});grad.appendChild(el('stop',{offset:'0%','stop-color':'#0fa295','stop-opacity':.22}));grad.appendChild(el('stop',{offset:'100%','stop-color':'#0fa295','stop-opacity':0}));svg.appendChild(grad);
+  const od=opt.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ');
+  svg.appendChild(el('path',{d:od+` L${X(opt.length-1)} ${Y(0)} L${X(0)} ${Y(0)} Z`,fill:'url(#og)'}));
+  const op=el('path',{d:od,fill:'none',stroke:'#0fa295','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round'});svg.appendChild(op);
+  opt.forEach((v,i)=>{if(i%5===0)svg.appendChild(el('circle',{cx:X(i),cy:Y(v),r:3,fill:'#0fa295',stroke:cssv('--surface'),'stroke-width':2}));});
+  const tip=document.getElementById('lineTip');
+  const hv=el('line',{x1:0,x2:0,y1:pad.t,y2:H-pad.b,stroke:'#0fa295','stroke-width':1,'stroke-dasharray':'3 3',opacity:0});svg.appendChild(hv);
+  const dot=el('circle',{r:4.5,fill:'#0fa295',stroke:cssv('--surface'),'stroke-width':2,opacity:0});svg.appendChild(dot);
+  const rect=el('rect',{x:0,y:0,width:W,height:H,fill:'transparent'});svg.appendChild(rect);
+  function move(cx){const r=svg.getBoundingClientRect();const sx=(cx-r.left)/r.width*W;let i=Math.round((sx-pad.l)/(W-pad.l-pad.r)*(gross.length-1));i=Math.max(0,Math.min(gross.length-1,i));hv.setAttribute('x1',X(i));hv.setAttribute('x2',X(i));hv.setAttribute('opacity',1);dot.setAttribute('cx',X(i));dot.setAttribute('cy',Y(opt[i]));dot.setAttribute('opacity',1);tip.style.opacity=1;tip.style.left=(X(i)/W*r.width)+'px';tip.style.top=(Y(opt[i])/H*r.height)+'px';tip.innerHTML=`<div class="k">Day ${i+1}</div><b>$${opt[i]}</b> · saved $${gross[i]-opt[i]}`;}
+  rect.addEventListener('mousemove',e=>move(e.clientX));
+  rect.addEventListener('touchmove',e=>{move(e.touches[0].clientX);},{passive:true});
+  rect.addEventListener('mouseleave',()=>{hv.setAttribute('opacity',0);dot.setAttribute('opacity',0);tip.style.opacity=0;});
+  host.appendChild(svg);
+  const L=op.getTotalLength();op.style.strokeDasharray=L;op.style.strokeDashoffset=L;op.getBoundingClientRect();op.style.transition='stroke-dashoffset 1.1s ease';op.style.strokeDashoffset=0;
+}
+function drawDonut(){
+  const host=document.getElementById('donut');if(!host)return;host.innerHTML='';
+  const data=[{v:61,c:'#0fa295'},{v:22,c:cssv('--sidebar-2')},{v:17,c:'#2f86c9'}];
+  const S=180,r=66,sw=26,cx=S/2,cy=S/2,C=2*Math.PI*r;let off=0;
+  const svg=el('svg',{viewBox:`0 0 ${S} ${S}`,width:170,height:170});
+  svg.appendChild(el('circle',{cx,cy,r,fill:'none',stroke:cssv('--chart-grid'),'stroke-width':sw}));
+  data.forEach((d,k)=>{const len=C*d.v/100;const c=el('circle',{cx,cy,r,fill:'none',stroke:d.c,'stroke-width':sw,'stroke-dasharray':`0 ${C}`,'stroke-dashoffset':-off,transform:`rotate(-90 ${cx} ${cy})`,'stroke-linecap':'round'});svg.appendChild(c);setTimeout(()=>{c.style.transition='stroke-dasharray .9s ease';c.setAttribute('stroke-dasharray',`${len} ${C-len}`);},40+k*140);off+=len;});
+  const t1=el('text',{x:cx,y:cy-2,'text-anchor':'middle','font-size':26,'font-weight':600,fill:cssv('--txt-strong'),'font-family':'Space Grotesk'});t1.textContent='61%';
+  const t2=el('text',{x:cx,y:cy+16,'text-anchor':'middle','font-size':10,fill:cssv('--chart-axis'),'font-family':'Inter'});t2.textContent='optimised';
+  svg.appendChild(t1);svg.appendChild(t2);host.appendChild(svg);
+}
+function drawArea(){
+  const host=document.getElementById('areaChart');if(!host)return;host.innerHTML='';
+  const grid=cssv('--chart-grid'),axis=cssv('--chart-axis');
+  const W=620,H=220,pad={l:46,r:14,t:14,b:28};
+  const vals=[60,95,130,160,210,250,300,360,410,470,530,600];
+  const months=['J','F','M','A','M','J','J','A','S','O','N','D'],full=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const max=640,X=i=>pad.l+(i/(vals.length-1))*(W-pad.l-pad.r),Y=v=>pad.t+(1-v/max)*(H-pad.t-pad.b);
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',style:'display:block;overflow:visible'});
+  [0,160,320,480,640].forEach(g=>{svg.appendChild(el('line',{x1:pad.l,x2:W-pad.r,y1:Y(g),y2:Y(g),stroke:grid}));const t=el('text',{x:pad.l-8,y:Y(g)+4,'text-anchor':'end','font-size':10,fill:axis,'font-family':'Inter'});t.textContent=g+'K';svg.appendChild(t);});
+  months.forEach((m,i)=>{const t=el('text',{x:X(i),y:H-8,'text-anchor':'middle','font-size':10,fill:axis,'font-family':'Inter'});t.textContent=m;svg.appendChild(t);});
+  const grad=el('linearGradient',{id:'ag',x1:0,y1:0,x2:0,y2:1});grad.appendChild(el('stop',{offset:'0%','stop-color':'#2f86c9','stop-opacity':.28}));grad.appendChild(el('stop',{offset:'100%','stop-color':'#2f86c9','stop-opacity':0}));svg.appendChild(grad);
+  const d=vals.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ');
+  svg.appendChild(el('path',{d:d+` L${X(vals.length-1)} ${Y(0)} L${X(0)} ${Y(0)} Z`,fill:'url(#ag)'}));
+  const p=el('path',{d,fill:'none',stroke:'#2f86c9','stroke-width':2.6,'stroke-linejoin':'round'});svg.appendChild(p);
+  vals.forEach((v,i)=>svg.appendChild(el('circle',{cx:X(i),cy:Y(v),r:3,fill:'#2f86c9',stroke:cssv('--surface'),'stroke-width':2})));
+  const tip=document.getElementById('areaTip');const rect=el('rect',{x:0,y:0,width:W,height:H,fill:'transparent'});svg.appendChild(rect);
+  function move(cx){const r=svg.getBoundingClientRect();const sx=(cx-r.left)/r.width*W;let i=Math.round((sx-pad.l)/(W-pad.l-pad.r)*(vals.length-1));i=Math.max(0,Math.min(vals.length-1,i));tip.style.opacity=1;tip.style.left=(X(i)/W*r.width)+'px';tip.style.top=(Y(vals[i])/H*r.height)+'px';tip.innerHTML=`<div class="k">${full[i]}</div><b>${vals[i]}K L</b> avoided`;}
+  rect.addEventListener('mousemove',e=>move(e.clientX));rect.addEventListener('touchmove',e=>move(e.touches[0].clientX),{passive:true});rect.addEventListener('mouseleave',()=>tip.style.opacity=0);
+  host.appendChild(svg);
+  const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.1s ease';p.style.strokeDashoffset=0;
+}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(document.getElementById('app').classList.contains('on')){drawLine();drawDonut();if(document.getElementById('page-impact').classList.contains('on'))drawArea();}},180);});
+</script>
+</body>
+</html>
